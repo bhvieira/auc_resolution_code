@@ -7,42 +7,35 @@ Hence the mixture-weighted halves reconstruct the marginal exactly:
     mu f_{P|Y=1}(p) + (1-mu) f_{P|Y=0}(p) = [p + (1-p)] f_P(p) = f_P(p).
 At mu = 1/2 this reads  (1/2) f_{P|Y=1} + (1/2) f_{P|Y=0} = f_P.
 
-We discretise each extremal law onto a common grid and plot, for every score bin,
-the probability MASS split into its Y=0 (blue) and Y=1 (orange) shares stacked on
-top of one another.  The full bar height is the marginal probability of that bin,
-so the visible orange fraction rising linearly from 0 to 1 across the score axis is
-a direct picture of calibration: in a bin at score p, a fraction p of the mass has
-Y=1.  Top row: AUC-maximising law (clipped uniform).  Bottom: AUC-minimising law
-(boundary two-point).  Columns: increasing Var(P).
+Both extremal laws are mixtures of a uniform density and point masses, so the
+split is drawn exactly, with no binning.  On the uniform part the Y=1 share
+p f_P(p) is linear in p, so the Y=0 (blue) and Y=1 (orange) regions are two
+trapezoids stacked under the flat marginal density, separated by the straight
+line (1-p) f_P(p): the orange fraction rising linearly from 0 to 1 across the
+score axis is a direct picture of calibration.  A point mass m at score p is a
+stem of height m, split in the same ratio (1-p) : p.  Top row: AUC-maximising
+law (clipped uniform).  Bottom: AUC-minimising law (boundary two-point).
+Columns: increasing Var(P).
 """
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
+plt.rcParams["pdf.fonttype"] = 42  # embed TrueType rather than Type 3 fonts
 
 C0, C1 = "#4C72B0", "#DD8452"      # Y = 0 (no rain) , Y = 1 (rain)
+INK = "0.25"                       # atom labels and legend marker
 VS = [0.03, 0.08, 0.1667, 0.24]
-NB = 40
-GRID = np.linspace(0, 1, NB + 1)
-CTR = 0.5 * (GRID[:-1] + GRID[1:])
-W = 1.0 / NB
 
-def upper_mass(v):
-    """Marginal probability mass per bin for the clipped-uniform maximiser."""
-    m = np.zeros(NB)
+def upper_law(v):
+    """Clipped-uniform maximiser: support [a, b], density height h, atom mass at 0 and at 1."""
     if v <= 1/12:
-        a, b = 0.5 - np.sqrt(3*v), 0.5 + np.sqrt(3*v)
-        for i in range(NB):
-            lo, hi = max(GRID[i], a), min(GRID[i+1], b)
-            if hi > lo:
-                m[i] = (hi - lo) / (b - a)
-    else:
-        atom = (12*v - 1) / 4
-        m[:] = (1 - 2*atom) * W          # uniform on [0,1]
-        m[0] += atom                     # atom at 0
-        m[-1] += atom                    # atom at 1
-    return m
+        s = np.sqrt(3*v)
+        return 0.5 - s, 0.5 + s, 1 / (2*s), 0.0
+    atom = (12*v - 1) / 4
+    return 0.0, 1.0, 1 - 2*atom, atom
 
 def lower_stems(v):
     """Exact atom locations and masses for the boundary two-point minimiser."""
@@ -54,47 +47,62 @@ def auc_upper(v):
 def auc_lower(v):
     return 0.5 + 4*v/(1+4*v)
 
-def panel_bars(ax, mass, title, ymax):
-    m1 = CTR * mass
-    m0 = (1 - CTR) * mass
-    ax.bar(CTR, m0, width=W*0.92, color=C0, alpha=.9, linewidth=0)
-    ax.bar(CTR, m1, width=W*0.92, bottom=m0, color=C1, alpha=.9, linewidth=0)
-    ax.set_title(title, fontsize=9)
-    ax.set_xlim(-.03, 1.03); ax.set_ylim(0, ymax)
-    ax.set_xticks([0, .5, 1]); ax.tick_params(labelsize=8)
+def draw_uniform(ax, a, b, h):
+    """Density h on [a, b] as two trapezoids: Y=0 share (1-p)h below, Y=1 share p h above."""
+    xs = [a, b, b, a]
+    ax.fill(xs, [0, 0, (1-b)*h, (1-a)*h], color=C0, lw=0)
+    ax.fill(xs, [(1-a)*h, (1-b)*h, h, h], color=C1, lw=0)
+    ax.plot([a, b], [(1-a)*h, (1-b)*h], color="white", lw=0.6, solid_capstyle="butt")
 
-def panel_stems(ax, locs, masses, title):
-    bw = 0.045
-    for loc, mass in zip(locs, masses):
-        m1 = loc * mass; m0 = (1 - loc) * mass
-        ax.bar(loc, m0, width=bw, color=C0, alpha=.9, linewidth=0)
-        ax.bar(loc, m1, width=bw, bottom=m0, color=C1, alpha=.9, linewidth=0)
-    ax.set_title(title, fontsize=9)
-    ax.set_xlim(-.03, 1.03); ax.set_ylim(0, 1.05)
-    ax.set_xticks([0, .5, 1]); ax.tick_params(labelsize=8)
+def draw_atom(ax, p, m):
+    """Point mass m at score p: a stem whose Y=0 / Y=1 segments have lengths (1-p)m and p m."""
+    kw = dict(lw=3.2, solid_capstyle="butt")
+    ax.plot([p, p], [0, m], color="white", lw=5, solid_capstyle="butt")  # halo over the density
+    ax.plot([p, p], [0, (1-p)*m], color=C0, **kw)
+    ax.plot([p, p], [(1-p)*m, m], color=C1, **kw)
+    ax.plot(p, m, "o", ms=5.5, color=C1 if p > 0 else C0, mec="white", mew=0.8)
+    side = 1 if p < 0.5 else -1                  # label on the inward side of the stem
+    ax.annotate(f"{m:.2f}", (p, m), xytext=(5*side, 0), textcoords="offset points",
+                ha="left" if side > 0 else "right", va="center", fontsize=7.5, color=INK,
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
 
-fig, axes = plt.subplots(2, len(VS), figsize=(12, 5.2))
-fig.subplots_adjust(hspace=.42, wspace=.28)
+def style(ax, title):
+    ax.set_title(title, fontsize=9)
+    ax.set_xlim(-.05, 1.05)
+    ax.set_xticks([0, .5, 1]); ax.tick_params(labelsize=8)
+    ax.spines[["top", "right"]].set_visible(False)
+
+fig, axes = plt.subplots(2, len(VS), figsize=(12, 5.2), sharey="row")
+fig.subplots_adjust(hspace=.42, wspace=.12)
 
 for j, v in enumerate(VS):
-    mu_mass = upper_mass(v)
-    ymax = max(0.12, mu_mass.max()*1.15)
-    panel_bars(axes[0, j], mu_mass,
-               rf"$\mathrm{{Var}}(P)={v:.3g}$,  AUC$={auc_upper(v):.3f}$", ymax)
-    locs, masses = lower_stems(v)
-    panel_stems(axes[1, j], locs, masses, rf"AUC$={auc_lower(v):.3f}$")
+    ax = axes[0, j]
+    a, b, h, atom = upper_law(v)
+    draw_uniform(ax, a, b, h)
+    if atom > 0:
+        draw_atom(ax, 0.0, atom); draw_atom(ax, 1.0, atom)
+    style(ax, rf"$\mathrm{{Var}}(P)={v:.3g}$,  AUC$={auc_upper(v):.3f}$")
 
-axes[0, 0].set_ylabel("max-AUC law\n(clipped uniform)", fontsize=9)
-axes[1, 0].set_ylabel("min-AUC law\n(boundary two-point)", fontsize=9)
+    ax = axes[1, j]
+    for p, m in zip(*lower_stems(v)):
+        draw_atom(ax, p, m)
+    style(ax, rf"AUC$={auc_lower(v):.3f}$")
+
+axes[0, 0].set_ylim(0, 1.9)
+axes[1, 0].set_ylim(0, 1.05)
+axes[0, 0].set_ylabel("max-AUC law (clipped uniform)\ndensity; stems: point mass", fontsize=9)
+axes[1, 0].set_ylabel("min-AUC law (boundary two-point)\npoint mass", fontsize=9)
 for j in range(len(VS)):
     axes[1, j].set_xlabel("score $p$", fontsize=9)
 
-handles = [Patch(fc=C0, alpha=.9, label=r"mass with $Y=0$  (no rain)"),
-           Patch(fc=C1, alpha=.9, label=r"mass with $Y=1$  (rain)")]
-fig.legend(handles=handles, loc="upper center", ncol=2, fontsize=9,
+handles = [Patch(fc=C0, label=r"$Y=0$  (no rain)"),
+           Patch(fc=C1, label=r"$Y=1$  (rain)"),
+           Line2D([], [], color=INK, lw=1.5, marker="o", ms=5, mfc=INK, mec="white",
+                  label="point mass (stem height = probability)")]
+fig.legend(handles=handles, loc="upper center", ncol=3, fontsize=9,
            frameon=False, bbox_to_anchor=(0.5, 1.005))
-fig.suptitle(r"Extremal calibrated score distributions at $\mu=1/2$:  in each score bin, "
+fig.suptitle(r"Extremal calibrated score distributions at $\mu=1/2$:  at every score $p$, "
              r"the $Y{=}1$ fraction equals $p$ (calibration)",
              y=1.055, fontsize=11)
-fig.savefig("extremal_densities.png", dpi=170, bbox_inches="tight")
+fig.savefig("manuscript/extremal_densities.pdf", bbox_inches="tight")
 print("written")
