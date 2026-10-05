@@ -13,6 +13,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+plt.rcParams["pdf.fonttype"] = 42  # embed TrueType rather than Type 3 fonts
 
 
 def delta_upper(mu, v):
@@ -63,5 +64,5 @@ if __name__ == "__main__":
     ax.set_title("Feasible region of (resolution, AUC) for calibrated scores,\n"
                  "as the base rate varies", fontsize=11)
     fig.tight_layout()
-    fig.savefig("general_mu_envelope.png", dpi=170)
+    fig.savefig("manuscript/general_mu_envelope.pdf")
     print("written")
