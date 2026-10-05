@@ -17,3 +17,9 @@ wheels/
 *.out
 *.synctex.gz
 *.pdf
+
+# ...but keep the vector figures the manuscript includes
+!files/manuscript/auc_variance_envelope.pdf
+!files/manuscript/extremal_densities.pdf
+!files/manuscript/general_mu_envelope.pdf
+!files/manuscript/seattle_validation.pdf
