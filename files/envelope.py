@@ -1,0 +1,111 @@
+import matplotlib
+matplotlib.use("Agg")
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.interpolate import interp1d
+from scipy.optimize import brentq
+
+np.random.seed(0)
+
+def generate_random_inverse_cdf(n_knots=10):
+    x = np.sort(np.random.uniform(0, 1, n_knots))
+    y = np.sort(np.random.uniform(0, 1, n_knots))
+    x = np.insert(x, [0, len(x)], [0.0, 1.0])
+    y = np.insert(y, [0, len(y)], [0.0, 1.0])
+    dx = np.diff(x)
+
+    def area_objective(p):
+        y_warped = y ** p
+        mean_p = np.sum(dx * (y_warped[:-1] + y_warped[1:]) / 2.0)
+        return mean_p - 0.5
+
+    try:
+        best_p = brentq(area_objective, 1e-5, 1e5)
+        y = y ** best_p
+    except ValueError:
+        pass
+    return interp1d(x, y, kind='linear'), x, y
+
+aucs = []
+variances = []
+n_realizations = 6000
+
+for _ in range(n_realizations):
+    random_knots = np.random.randint(5, 15)
+    x = np.sort(np.random.uniform(0, 1, random_knots))
+    y = np.sort(np.random.uniform(0, 1, random_knots))
+    x = np.insert(x, [0, len(x)], [0.0, 1.0])
+    y = np.insert(y, [0, len(y)], [0.0, 1.0])
+    y[1:-1] = np.clip(y[1:-1], 1e-7, 1.0 - 1e-7)
+
+    dx = np.diff(x)
+    y_low = y[:-1]
+    y_high = y[1:]
+
+    def analytical_area_objective(p):
+        dy = y_high - y_low
+        with np.errstate(divide='ignore', invalid='ignore'):
+            segment_integrals = dx * (y_high**(p + 1) - y_low**(p + 1)) / ((p + 1) * dy)
+        flat_mask = dy == 0
+        if np.any(flat_mask):
+            segment_integrals[flat_mask] = dx[flat_mask] * (y_low[flat_mask]**p)
+        return np.sum(segment_integrals) - 0.5
+
+    try:
+        best_p = brentq(analytical_area_objective, 1e-5, 1e5)
+        if abs(analytical_area_objective(best_p)) > 1e-8:
+            continue
+    except ValueError:
+        continue
+
+    y_low_warped = y_low ** best_p
+    y_high_warped = y_high ** best_p
+    mean_p = np.sum(dx * (y_low_warped + y_high_warped) / 2.0)
+    y_warped = y ** best_p
+    u_fine = np.linspace(0, 1, 20000)
+    quantile_fine = np.interp(u_fine, x, y_warped)
+    mean_p_sq = np.sum(dx * (y_low_warped**2 + y_low_warped * y_high_warped + y_high_warped**2) / 3.0)
+    var_p = mean_p_sq - (mean_p ** 2)
+    expected_auc = np.trapezoid((1 - quantile_fine) * (mean_p - np.cumsum(quantile_fine) / len(u_fine)), u_fine) / (mean_p * (1 - mean_p))
+    variances.append(var_p)
+    aucs.append(expected_auc)
+
+# closed-form envelope, derived analytically in the preprint
+def auc_upper_bound(v):
+    v = np.asarray(v)
+    return np.where(v <= 1/12,
+                     0.5 + (2/np.sqrt(3))*np.sqrt(v),
+                     5/8 + 3*v - 6*v**2)
+
+def auc_lower_bound(v):
+    v = np.asarray(v)
+    return 0.5 + 4*v/(1 + 4*v)
+
+v_space = np.linspace(0, 0.25, 400)
+upper_bound = auc_upper_bound(v_space)
+lower_bound = auc_lower_bound(v_space)
+
+variances = np.array(variances)
+aucs = np.array(aucs)
+viol_upper = np.sum(aucs > auc_upper_bound(variances) + 1e-3)
+viol_lower = np.sum(aucs < auc_lower_bound(variances) - 1e-3)
+print("n kept:", len(variances), "upper violations:", viol_upper, "lower violations:", viol_lower)
+print("max AUC seen:", aucs.max(), "at v=", variances[np.argmax(aucs)])
+print("min AUC seen:", aucs.min(), "at v=", variances[np.argmin(aucs)])
+
+plt.figure(figsize=(8, 5.5))
+plt.scatter(variances, aucs, alpha=0.12, color='darkviolet', edgecolors='none', s=6, label='Random calibrated score distributions')
+plt.plot(v_space, lower_bound, color='#d95f02', linestyle='--', linewidth=2.2, label=r'lower envelope (boundary two-point): $\frac{1}{2}+\frac{4v}{1+4v}$')
+plt.plot(v_space, upper_bound, color='#1b9e77', linestyle='--', linewidth=2.2, label=r'upper envelope (clipped uniform)')
+plt.scatter([0.25], [1.0], color='red', edgecolors='black', s=140, marker='*', zorder=5, label='Perfect separation ($P\\in\\{0,1\\}$)')
+plt.scatter([0.0], [0.5], color='blue', edgecolors='black', s=110, marker='o', zorder=5, label='Constant score')
+plt.xlabel(r'$\mathrm{Var}(P)$  (resolution)')
+plt.ylabel('AUC')
+plt.title(r'Feasible region of (Resolution, AUC) for a calibrated classifier, $\mu=0.5$')
+plt.grid(True, linestyle='--', alpha=0.4)
+plt.legend(loc='lower right', fontsize=8.5)
+plt.xlim(-0.01, 0.26)
+plt.ylim(0.48, 1.02)
+plt.tight_layout()
+plt.savefig('/home/claude/auc_variance_envelope.png', dpi=160)
+print("saved figure")
