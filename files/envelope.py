@@ -2,6 +2,7 @@ import matplotlib
 matplotlib.use("Agg")
 import numpy as np
 import matplotlib.pyplot as plt
+plt.rcParams["pdf.fonttype"] = 42  # embed TrueType rather than Type 3 fonts
 from scipy.interpolate import interp1d
 from scipy.optimize import brentq
 
@@ -107,5 +108,5 @@ plt.legend(loc='lower right', fontsize=8.5)
 plt.xlim(-0.01, 0.26)
 plt.ylim(0.48, 1.02)
 plt.tight_layout()
-plt.savefig('/home/claude/auc_variance_envelope.png', dpi=160)
+plt.savefig('manuscript/auc_variance_envelope.pdf')
 print("saved figure")
