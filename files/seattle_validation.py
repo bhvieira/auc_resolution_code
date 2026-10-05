@@ -22,6 +22,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+plt.rcParams["pdf.fonttype"] = 42  # embed TrueType rather than Type 3 fonts
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import KFold
 from sklearn.preprocessing import StandardScaler
@@ -249,6 +250,6 @@ a.legend(fontsize=7.5, loc="lower right"); a.grid(alpha=.3)
 fig.suptitle("NOAA daily observations, Seattle 2012-2015: probability of rain tomorrow "
              "(balanced sample, $n=%d$)" % len(y), fontsize=11)
 fig.tight_layout(rect=[0, 0, 1, .96])
-fig.savefig("manuscript/seattle_validation.png", dpi=160)
+fig.savefig("manuscript/seattle_validation.pdf")
 res.to_csv("seattle_results.csv", index=False)
 print("\nfigure written")
