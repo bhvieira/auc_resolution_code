@@ -16,6 +16,8 @@ wheels/
 *.log
 *.out
 *.synctex.gz
+*.bbl
+*.blg
 *.pdf
 
 # ...but keep the vector figures the manuscript includes
