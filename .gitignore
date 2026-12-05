@@ -18,6 +18,8 @@ wheels/
 *.synctex.gz
 *.bbl
 *.blg
+*.bcf
+*.run.xml
 *.pdf
 
 # ...but keep the vector figures the manuscript includes
