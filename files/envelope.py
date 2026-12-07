@@ -42,15 +42,18 @@ for _ in range(n_realizations):
     dx = np.diff(x)
     y_low = y[:-1]
     y_high = y[1:]
+    dy = y_high - y_low
+    flat_mask = dy == 0
+
+    def power_moment(q):
+        """Exact E[Q0(U)^q] for the piecewise-linear Q0, integrated segment by segment."""
+        with np.errstate(divide='ignore', invalid='ignore'):
+            segment_integrals = dx * (y_high**(q + 1) - y_low**(q + 1)) / ((q + 1) * dy)
+        segment_integrals[flat_mask] = dx[flat_mask] * (y_low[flat_mask]**q)
+        return np.sum(segment_integrals)
 
     def analytical_area_objective(p):
-        dy = y_high - y_low
-        with np.errstate(divide='ignore', invalid='ignore'):
-            segment_integrals = dx * (y_high**(p + 1) - y_low**(p + 1)) / ((p + 1) * dy)
-        flat_mask = dy == 0
-        if np.any(flat_mask):
-            segment_integrals[flat_mask] = dx[flat_mask] * (y_low[flat_mask]**p)
-        return np.sum(segment_integrals) - 0.5
+        return power_moment(p) - 0.5
 
     try:
         best_p = brentq(analytical_area_objective, 1e-5, 1e5)
@@ -59,15 +62,13 @@ for _ in range(n_realizations):
     except ValueError:
         continue
 
-    y_low_warped = y_low ** best_p
-    y_high_warped = y_high ** best_p
-    mean_p = np.sum(dx * (y_low_warped + y_high_warped) / 2.0)
-    y_warped = y ** best_p
-    u_fine = np.linspace(0, 1, 20000)
-    quantile_fine = np.interp(u_fine, x, y_warped)
-    mean_p_sq = np.sum(dx * (y_low_warped**2 + y_low_warped * y_high_warped + y_high_warped**2) / 3.0)
-    var_p = mean_p_sq - (mean_p ** 2)
-    expected_auc = np.trapezoid((1 - quantile_fine) * (mean_p - np.cumsum(quantile_fine) / len(u_fine)), u_fine) / (mean_p * (1 - mean_p))
+    # moments and AUC of the warped law Q_p(u) = Q0(u)^p itself (mean 1/2 by construction)
+    mean_p = power_moment(best_p)
+    var_p = power_moment(2 * best_p) - mean_p ** 2
+    u_fine = np.linspace(0, 1, 200001)
+    quantile_fine = np.interp(u_fine, x, y) ** best_p
+    gini_delta = 2 * np.trapezoid((2 * u_fine - 1) * quantile_fine, u_fine)  # E|P1 - P2|
+    expected_auc = 0.5 + gini_delta / (4 * mean_p * (1 - mean_p))  # AUC-Gini identity
     variances.append(var_p)
     aucs.append(expected_auc)
 
