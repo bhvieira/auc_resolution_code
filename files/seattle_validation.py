@@ -191,6 +191,8 @@ print(f"empirical AUC point-estimate inside envelope: {res.inside.sum()}/{len(re
 print(f"...consistent with envelope within 95% bootstrap CI: "
       f"{res.ci_consistent.sum()}/{len(res)}")
 print(f"max |AUC_emp - AUC_gini| = {(res.auc_emp - res.auc_gini).abs().max():.4f}")
+print(f"Gini AUC inside the 95% bootstrap CI of the empirical AUC: "
+      f"{((res.lo <= res.auc_gini) & (res.auc_gini <= res.hi)).sum()}/{len(res)}")
 
 p_best = scores[0]
 print(f"\nbest forecaster: Var={p_best.var():.5f}  mu={p_best.mean():.5f}  "
@@ -227,7 +229,7 @@ a = ax[1, 0]
 lo, hi = 0.5, 0.85
 a.plot([lo, hi], [lo, hi], "k--", lw=1, label="$y=x$ (AUC-Gini identity)")
 a.scatter(res.auc_gini, res.auc_emp, c=res["var"], cmap="viridis", s=44,
-          edgecolors="k", linewidths=.4, label="calibrated forecasters")
+          edgecolors="k", linewidths=.4, label="forecasters")
 a.scatter([gini_auc(p_over)], [emp_auc(p_over, y)], marker="s", s=90, color="#D55E00",
           edgecolors="k", zorder=5, label=r"over-sharpened ($\kappa=2$)")
 a.set_xlabel(r"label-free estimate  $\frac{1}{2}+\hat\Delta/(4\hat\mu(1-\hat\mu))$")
@@ -244,7 +246,7 @@ a.errorbar(res["var"], res.auc_emp, yerr=[res.auc_emp - res.lo, res.hi - res.auc
            fmt="none", ecolor="0.35", elinewidth=.8, capsize=1.6, zorder=4)
 a.scatter(res["var"], res.auc_emp, c=res["var"], cmap="viridis", s=44,
           edgecolors="k", linewidths=.4, zorder=5,
-          label="calibrated forecasters (95% CI)")
+          label="forecasters (95% CI)")
 a.plot(sharp["var"], sharp.auc, "s--", color="#D55E00", ms=6, lw=1.2, zorder=6,
        label=r"over-sharpening path ($\kappa\uparrow$)")
 a.annotate("rank-preserving warp:\nAUC fixed, Var grows\n" + r"$\Rightarrow$ leaves feasible region",
@@ -253,7 +255,7 @@ a.annotate("rank-preserving warp:\nAUC fixed, Var grows\n" + r"$\Rightarrow$ lea
            arrowprops=dict(arrowstyle="->", color="#D55E00", lw=1))
 a.set_xlim(-.005, .26); a.set_ylim(.45, 1.02)
 a.set_xlabel(r"$\mathrm{Var}(P)$  (resolution)"); a.set_ylabel("AUC")
-a.set_title("(d) Real forecasters lie inside the envelope")
+a.set_title("(d) Real forecasters are consistent with the envelope")
 a.legend(fontsize=7.5, loc="lower right"); a.grid(alpha=.3)
 
 fig.suptitle("NOAA daily observations, Seattle 2012-2015: probability of rain tomorrow "
