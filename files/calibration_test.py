@@ -20,7 +20,9 @@ Two levels:
     finite-sample valid when the score vector is fixed independently of the
     evaluation labels; for cross-fitted scores (as below) it is approximate.
 
-Demonstration: the Seattle forecaster of Section 7, distorted by the
+Demonstration: a refit of the full-information Seattle forecaster of
+seattle_validation.py (same balanced sample, but a different random assignment
+of days to the five folds, so AUC and Var(P) differ slightly), distorted by the
 rank-preserving map p -> p^k / (p^k + (1-p)^k).  k = 1 is the (approximately
 calibrated) original; k > 1 sharpens; k < 1 shrinks.  AUC is invariant in k.
 """
@@ -32,7 +34,7 @@ from sklearn.preprocessing import StandardScaler
 
 RNG = np.random.default_rng(20240513)
 
-# ---------------------------------------------------------------- data (as in Section 7)
+# ---------------------------------------------------------------- data (as in seattle_validation.py)
 df = pd.read_csv("seattle-weather.csv", parse_dates=["date"]).sort_values("date")
 df["rain_tomorrow"] = (df["precipitation"].shift(-1) > 0).astype(float)
 doy = df["date"].dt.dayofyear.to_numpy()
