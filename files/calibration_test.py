@@ -118,9 +118,25 @@ def sharpen(p, kappa):
 # ---------------------------------------------------------------- demonstration
 print(f"{'kappa':>6} {'AUC':>7} {'Var(P)':>8} {'[v_min, v_max]':>18} "
       f"{'envelope':>34} {'D=A_emp-A_gini':>15} {'p-value':>9}")
-for kappa in [0.60, 0.80, 1.00, 1.25, 1.50, 1.75, 2.00]:
+KAPPAS = [0.60, 0.80, 1.00, 1.25, 1.50, 1.75, 2.00]
+for kappa in KAPPAS:
     ps = sharpen(p, kappa)
     A, v, lo, hi, verdict = envelope_verdict(ps, y)
     D, pval = conditional_calibration_test(ps, y, B=4000, seed=7)
     print(f"{kappa:6.2f} {A:7.4f} {v:8.4f}   [{lo:6.4f}, {hi:6.4f}] "
           f"{verdict:>34} {D:15.4f} {pval:9.4f}")
+
+# ------------------------------------------- quantitative certificate on sqrt(REL)
+# The escape of sd(P) from [sqrt(v_min), sqrt(v_max)] is a lower bound on sqrt(REL).
+# Taking the kappa = 1 forecaster as calibrated, E[Y | P_kappa] = p, so the
+# distortion-induced calibration error is sqrt(REL) = ||sharpen(p, kappa) - p||_2.
+print(f"\n{'kappa':>6} {'sd(P)':>7} {'[sqrt v_min, sqrt v_max]':>25} {'escape':>7} "
+      f"{'induced sqrt(REL)':>18}")
+for kappa in KAPPAS:
+    ps = sharpen(p, kappa)
+    A, v, lo, hi, _ = envelope_verdict(ps, y)
+    sd = np.sqrt(v)
+    escape = max(np.sqrt(lo) - sd, sd - np.sqrt(hi), 0.0)
+    rel = np.sqrt(np.mean((ps - p) ** 2))
+    print(f"{kappa:6.2f} {sd:7.4f}       [{np.sqrt(lo):6.4f}, {np.sqrt(hi):6.4f}] "
+          f"{escape:7.4f} {rel:18.4f}")
