@@ -121,6 +121,11 @@ def auc_upper_mu(mu, v):
     """Exact upper boundary A^+(mu, v) evaluated at the forecaster's own mean score."""
     return 0.5 + delta_upper_mu(mu, v) / (4 * mu * (1 - mu))
 
+def auc_lower_mu(mu, v):
+    """Exact lower boundary A^-(mu, v): asymmetric boundary two-point law."""
+    m = max(mu, 1 - mu)
+    return 0.5 + (2 * v * m / (m ** 2 + v)) / (4 * mu * (1 - mu))
+
 # -------------------------------------------------- family of forecasters
 full = np.arange(len(FEATURES))
 configs = [(full, s, f) for s in (0.0, 0.5, 1.0, 2.0, 3.5, 6.0) for f in (1.0, 0.3)]
@@ -145,6 +150,10 @@ res["A_plus_mu"] = [auc_upper_mu(m, vv) for m, vv in zip(res.mu, res["var"])]
 res["gini_ok_mu"] = res.auc_gini <= res.A_plus_mu + 1e-9
 print(f"label-free Gini-AUC <= A^+(mu_hat, v_hat) [exact, arbitrary mu]: "
       f"{res.gini_ok_mu.sum()}/{len(res)} of all forecasters")
+lower_margin = res.auc_gini - [auc_lower_mu(m, vv) for m, vv in zip(res.mu, res["var"])]
+print(f"label-free Gini-AUC >= A^-(mu_hat, v_hat) [exact, arbitrary mu]: "
+      f"{(lower_margin >= -1e-9).sum()}/{len(res)} of all forecasters, "
+      f"min margin {lower_margin.min():.5f}")
 
 # The balanced envelope is a statement about mu = 1/2.  Out-of-fold scores can
 # drift; keep only forecasters whose mean score is within 0.01 of 1/2.
