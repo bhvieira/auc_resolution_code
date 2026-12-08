@@ -13,9 +13,10 @@ A family of forecasters of varying skill is obtained by degrading the
 INFORMATION available to the model (feature subsets, additive feature noise,
 smaller training sets).  Sharpness cannot be varied by a monotone warp of the
 scores: AUC is rank-invariant, so a warp moves a forecaster horizontally in the
-(Var, AUC) plane -- which is exactly why an over-sharpened forecaster eventually
-leaves the feasible region.  We exploit this in panel (d) to show that a
-violation of the envelope certifies miscalibration.
+(Var(P), AUC) plane -- which is exactly why an over-sharpened forecaster eventually
+leaves the feasible region, although its resolution Var(E[Y|P]) and its AUC are
+unchanged.  Panel (d) shows that Var(P) stands in for the resolution only under
+calibration.
 """
 import numpy as np
 import pandas as pd
@@ -254,7 +255,7 @@ a.annotate("rank-preserving warp:\nAUC fixed, Var grows\n" + r"$\Rightarrow$ lea
            xytext=(0.115, 0.925), fontsize=7.5,
            arrowprops=dict(arrowstyle="->", color="#D55E00", lw=1))
 a.set_xlim(-.005, .26); a.set_ylim(.45, 1.02)
-a.set_xlabel(r"$\mathrm{Var}(P)$  (resolution)"); a.set_ylabel("AUC")
+a.set_xlabel(r"$\mathrm{Var}(P)$  (= resolution if calibrated)"); a.set_ylabel("AUC")
 a.set_title("(d) Real forecasters are consistent with the envelope")
 a.legend(fontsize=7.5, loc="lower right"); a.grid(alpha=.3)
 
