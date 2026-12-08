@@ -53,7 +53,7 @@ if __name__ == "__main__":
         ax.fill_between(vg, lo, up, color=c, alpha=0.42, linewidth=0,
                         label=rf"$\mu={mu}$")
 
-    ax.set_xlabel(r"$\mathrm{Var}(P)$   (resolution)")
+    ax.set_xlabel(r"resolution $\mathrm{Var}(\mathbb{E}[Y\mid P])$")
     ax.set_ylabel("AUC")
     ax.set_xlim(0, 0.25)
     ax.set_ylim(0.5, 1.0)
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     ax.set_axisbelow(True)
     leg = ax.legend(title="base rate", loc="lower right", frameon=True, fontsize=9)
     leg.get_title().set_fontsize(9)
-    ax.set_title("Feasible region of (resolution, AUC) for calibrated scores,\n"
+    ax.set_title("Feasible region of (resolution, AUC)\n"
                  "as the base rate varies", fontsize=11)
     fig.tight_layout()
     fig.savefig("manuscript/general_mu_envelope.pdf")
