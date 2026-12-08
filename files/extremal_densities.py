@@ -81,7 +81,7 @@ for j, v in enumerate(VS):
     draw_uniform(ax, a, b, h)
     if atom > 0:
         draw_atom(ax, 0.0, atom); draw_atom(ax, 1.0, atom)
-    style(ax, rf"$\mathrm{{Var}}(P)={v:.3g}$,  AUC$={auc_upper(v):.3f}$")
+    style(ax, rf"resolution $v={v:.3g}$,  AUC$={auc_upper(v):.3f}$")
 
     ax = axes[1, j]
     for p, m in zip(*lower_stems(v)):
@@ -101,7 +101,7 @@ handles = [Patch(fc=C0, label=r"$Y=0$  (no rain)"),
                   label="point mass (stem height = probability)")]
 fig.legend(handles=handles, loc="upper center", ncol=3, fontsize=9,
            frameon=False, bbox_to_anchor=(0.5, 1.005))
-fig.suptitle(r"Extremal calibrated score distributions at $\mu=1/2$:  at every score $p$, "
+fig.suptitle(r"Extremal laws of $\mathbb{E}[Y\mid P]$ at $\mu=1/2$, drawn as calibrated forecasts:  at every score $p$, "
              r"the $Y{=}1$ fraction equals $p$ (calibration)",
              y=1.055, fontsize=11)
 fig.savefig("manuscript/extremal_densities.pdf", bbox_inches="tight")
