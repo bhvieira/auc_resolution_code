@@ -5,18 +5,20 @@ distributed in the `vega-datasets` repository as `seattle-weather.csv`.
 
 Task: probabilistic forecast of measurable precipitation on the following day.
 The sample is balanced to base rate mu = 1/2, since Theorems 2-3 are stated
-for mu = 1/2.  Forecasts are out-of-fold (5-fold cross-fitted) logistic
-regressions, which are maximum-likelihood-fitted and hence close to calibrated;
-panel (a) verifies this and panel (c) verifies the AUC-Gini identity (Thm 1).
+for mu = 1/2.  Forecasts are out-of-fold (5-fold cross-fitted) L2-regularised
+logistic regressions (scikit-learn defaults, C = 1), which turn out close to
+calibrated; panel (a) shows their reliability and panel (c) compares the
+score-only Gini AUC (empirical law, n^2 normalisation) with the label-based AUC.
 
 A family of forecasters of varying skill is obtained by degrading the
 INFORMATION available to the model (feature subsets, additive feature noise,
-smaller training sets).  Sharpness cannot be varied by a monotone warp of the
-scores: AUC is rank-invariant, so a warp moves a forecaster horizontally in the
-(Var(P), AUC) plane -- which is exactly why an over-sharpened forecaster eventually
-leaves the feasible region, although its resolution Var(E[Y|P]) and its AUC are
-unchanged.  Panel (d) shows that Var(P) stands in for the resolution only under
-calibration.
+smaller training sets).  Discrimination cannot be varied by a monotone warp of
+the scores: AUC is rank-invariant, so a warp moves a forecaster horizontally in
+the (Var(P), AUC) plane -- which is exactly why an over-sharpened forecaster
+eventually leaves the feasible region, although its resolution Var(E[Y|P]) and
+its AUC are unchanged.  Panel (d) shows that without calibration Var(P) need
+not equal the resolution.  The bootstrap intervals resample days with the
+fitted forecasts held fixed, so they are illustrative.
 """
 import numpy as np
 import pandas as pd
@@ -213,10 +215,10 @@ p_over = sharpen(p_best, 2.0)
 
 a = ax[0, 0]
 a.plot([0, 1], [0, 1], "k--", lw=1, label="perfect calibration")
-xs, ys = reliability(p_best, y); a.plot(xs, ys, "o-", color="#0072B2", label="calibrated forecast")
+xs, ys = reliability(p_best, y); a.plot(xs, ys, "o-", color="#0072B2", label="fitted forecast")
 xs, ys = reliability(p_over, y); a.plot(xs, ys, "s-", color="#D55E00", label=r"over-sharpened ($\kappa=2$)")
 a.set_xlabel("forecast probability"); a.set_ylabel("observed rain frequency")
-a.set_title("(a) Calibration holds for the fitted model")
+a.set_title("(a) Reliability of the fitted forecast")
 a.legend(fontsize=8); a.grid(alpha=.3)
 
 a = ax[0, 1]
