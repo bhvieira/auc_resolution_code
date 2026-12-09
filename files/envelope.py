@@ -2,6 +2,7 @@ import matplotlib
 matplotlib.use("Agg")
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.legend_handler import HandlerTuple
 plt.rcParams["pdf.fonttype"] = 42  # embed TrueType rather than Type 3 fonts
 from scipy.interpolate import interp1d
 from scipy.optimize import brentq
@@ -84,8 +85,18 @@ def auc_lower_bound(v):
     return 0.5 + 4*v/(1 + 4*v)
 
 v_space = np.linspace(0, 0.25, 400)
-upper_bound = auc_upper_bound(v_space)
 lower_bound = auc_lower_bound(v_space)
+
+# the two portions of the upper envelope, each drawn over the whole range of v:
+# where it is the envelope (green) and where it is not (grey); they meet, tangentially, at v = 1/12
+def upper_sqrt(v):
+    return 0.5 + (2/np.sqrt(3))*np.sqrt(v)
+
+def upper_quad(v):
+    return 5/8 + 3*v - 6*v**2
+
+v_left = np.linspace(0, 1/12, 200)
+v_right = np.linspace(1/12, 0.25, 300)
 
 variances = np.array(variances)
 aucs = np.array(aucs)
@@ -95,17 +106,25 @@ print("n kept:", len(variances), "upper violations:", viol_upper, "lower violati
 print("max AUC seen:", aucs.max(), "at v=", variances[np.argmax(aucs)])
 print("min AUC seen:", aucs.min(), "at v=", variances[np.argmin(aucs)])
 
-plt.figure(figsize=(8, 5.5))
+LOWER, UPPER_SQRT, UPPER_QUAD = '#d95f02', '#1b9e77', '#0072B2'
+plt.figure(figsize=(7, 5.5))
 plt.scatter(variances, aucs, alpha=0.12, color='darkviolet', edgecolors='none', s=6, label='Random calibrated score distributions')
-plt.plot(v_space, lower_bound, color='#d95f02', linestyle='--', linewidth=2.2, label=r'lower envelope (boundary two-point): $\frac{1}{2}+\frac{4v}{1+4v}$')
-plt.plot(v_space, upper_bound, color='#1b9e77', linestyle='--', linewidth=2.2, label=r'upper envelope (clipped uniform)')
-plt.scatter([0.25], [1.0], color='red', edgecolors='black', s=140, marker='*', zorder=5, label='Perfect separation ($P\\in\\{0,1\\}$)')
-plt.scatter([0.0], [0.5], color='blue', edgecolors='black', s=110, marker='o', zorder=5, label='Constant score')
+plt.plot(v_space, lower_bound, color=LOWER, linestyle='--', linewidth=2.2, label='lower envelope (boundary two-point)')
+plt.plot(v_right, upper_sqrt(v_right), color='0.6', linestyle='--', linewidth=1.4)
+plt.plot(v_left, upper_quad(v_left), color='0.6', linestyle='--', linewidth=1.4)
+sqrt_line, = plt.plot(v_left, upper_sqrt(v_left), color=UPPER_SQRT, linestyle='--', linewidth=2.2)
+quad_line, = plt.plot(v_right, upper_quad(v_right), color=UPPER_QUAD, linestyle='--', linewidth=2.2)
+plt.text(0.0, 0.79, r'$\frac{1}{2}+\frac{2}{\sqrt{3}}\sqrt{v}$,  $v\leq\frac{1}{12}$', color=UPPER_SQRT, fontsize=10, va='bottom')
+plt.text(0.085, 0.99, r'$\frac{5}{8}+3v-6v^2$,  $v>\frac{1}{12}$', color=UPPER_QUAD, fontsize=10, va='center')
+plt.text(0.115, 0.77, r'$\frac{1}{2}+\frac{4v}{1+4v}$', color=LOWER, fontsize=10, va='center')
 plt.xlabel(r'resolution $v$  ($=\mathrm{Var}(P)$ for a calibrated score)')
 plt.ylabel('AUC')
 plt.title(r'Feasible region of (resolution, AUC), $\mu=0.5$')
 plt.grid(True, linestyle='--', alpha=0.4)
-plt.legend(loc='lower right', fontsize=8.5)
+handles, labels = plt.gca().get_legend_handles_labels()
+handles.append((sqrt_line, quad_line))
+labels.append('upper envelope (clipped uniform)')
+plt.legend(handles, labels, handler_map={tuple: HandlerTuple(ndivide=None)}, loc='lower right', fontsize=8.5)
 plt.xlim(-0.01, 0.26)
 plt.ylim(0.48, 1.02)
 plt.tight_layout()
