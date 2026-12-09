@@ -72,6 +72,13 @@ def style(ax, title):
     ax.set_xticks([0, .5, 1]); ax.tick_params(labelsize=8)
     ax.spines[["top", "right"]].set_visible(False)
 
+def label_atoms(ax, ps):
+    """Keep the 0 / 0.5 / 1 tick marks unlabelled and put the score labels at the atoms instead."""
+    ax.set_xticklabels([])
+    ax.xaxis.remove_overlapping_locs = False     # else the atom at 0 is dropped under the major tick
+    ax.set_xticks(ps, [f"{p:.2g}" for p in ps], minor=True)
+    ax.tick_params(axis="x", which="minor", length=0, pad=7, labelsize=8)  # pad = major tick length + pad
+
 fig, axes = plt.subplots(2, len(VS), figsize=(12, 5.2), sharey="row")
 fig.subplots_adjust(hspace=.42, wspace=.12)
 
@@ -84,9 +91,11 @@ for j, v in enumerate(VS):
     style(ax, rf"resolution $v={v:.3g}$,  AUC$={auc_upper(v):.3f}$")
 
     ax = axes[1, j]
-    for p, m in zip(*lower_stems(v)):
+    ps, ms = lower_stems(v)
+    for p, m in zip(ps, ms):
         draw_atom(ax, p, m)
     style(ax, rf"AUC$={auc_lower(v):.3f}$")
+    label_atoms(ax, ps)
 
 axes[0, 0].set_ylim(0, 1.9)
 axes[1, 0].set_ylim(0, 1.05)
