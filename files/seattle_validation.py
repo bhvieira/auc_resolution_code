@@ -237,7 +237,7 @@ a.scatter([gini_auc(p_over)], [emp_auc(p_over, y)], marker="s", s=90, color="#D5
           edgecolors="k", zorder=5, label=r"over-sharpened ($\kappa=2$)")
 a.set_xlabel(r"label-free estimate  $\frac{1}{2}+\hat\Delta/(4\hat\mu(1-\hat\mu))$")
 a.set_ylabel("empirical Mann-Whitney AUC")
-a.set_title("(c) AUC-Gini identity: AUC recovered from scores alone")
+a.set_title("(c) Score-only Gini AUC vs label-based AUC")
 a.legend(fontsize=8, loc="upper left"); a.grid(alpha=.3)
 
 a = ax[1, 1]
@@ -258,7 +258,7 @@ a.annotate("rank-preserving warp:\nAUC fixed, Var grows\n" + r"$\Rightarrow$ lea
            arrowprops=dict(arrowstyle="->", color="#D55E00", lw=1))
 a.set_xlim(-.005, .26); a.set_ylim(.45, 1.02)
 a.set_xlabel(r"$\mathrm{Var}(P)$  (= resolution if calibrated)"); a.set_ylabel("AUC")
-a.set_title("(d) Real forecasters are consistent with the envelope")
+a.set_title("(d) Forecasters against the balanced envelope")
 a.legend(fontsize=7.5, loc="lower right"); a.grid(alpha=.3)
 
 fig.suptitle("NOAA daily observations, Seattle 2012-2015: probability of rain tomorrow "
